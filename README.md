@@ -20,6 +20,10 @@ The Wokwi diagram is `station/diagram.json`, exported as `station/wiring.png`:
 
 ![Wiring diagram exported from Wokwi](station/wiring.png)
 
+The real board:
+
+![Photo of the station on its breadboard](station/photo-station.jpg)
+
 **The diagram shows a DHT22, the real station uses a DHT11.** Wokwi has no DHT11 part.
 The DHT22 has the same pins, so the wiring is identical, but the two sensors do not send
 their data the same way: running the simulation with the DHT11 code gives wrong readings.
