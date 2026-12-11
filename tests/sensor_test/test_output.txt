@@ -1,0 +1,47 @@
+sensor_test run on 2026-12-11
+Board: ESP32-D0WD-V3 (esp32:esp32:esp32), COM3, 115200 baud
+Wiring: DHT11 3-pin module, + to 3V3, - to GND, out to GPIO 23
+
+=== 1. Normal readings (room air)
+OK   14.9 / 39.9 -> 0b001001 (expected 0b001001)
+OK   15.0 / 40.0 -> 0b010010 (expected 0b010010)
+OK   24.9 / 59.9 -> 0b010010 (expected 0b010010)
+OK   25.0 / 60.0 -> 0b100100 (expected 0b100100)
+Temperature 26.6 C, humidity 38.4 %, mask 0b001100
+Temperature 26.6 C, humidity 38.4 %, mask 0b001100
+Temperature 26.6 C, humidity 38.4 %, mask 0b001100
+Temperature 26.6 C, humidity 38.3 %, mask 0b001100
+Temperature 26.5 C, humidity 38.3 %, mask 0b001100
+Temperature 26.5 C, humidity 38.2 %, mask 0b001100
+
+=== 2. Breathing on the sensor (humidity rises, mask moves blue -> green -> red)
+Temperature 26.7 C, humidity 57.2 %, mask 0b010100
+Temperature 27 C, humidity 64.8 %, mask 0b100100
+Temperature 27 C, humidity 64.4 %, mask 0b100100
+Temperature 27.1 C, humidity 63.4 %, mask 0b100100
+Temperature 27.2 C, humidity 61.7 %, mask 0b100100
+Temperature 27.4 C, humidity 67 %, mask 0b100100
+Temperature 27.6 C, humidity 67.4 %, mask 0b100100
+Temperature 27.7 C, humidity 67.1 %, mask 0b100100
+Temperature 27.8 C, humidity 65.4 %, mask 0b100100
+Temperature 27.9 C, humidity 63.5 %, mask 0b100100
+
+=== 3. Error provoked: board unplugged, DATA wire removed from GPIO 23, board plugged back
+OK   14.9 / 39.9 -> 0b001001 (expected 0b001001)
+OK   15.0 / 40.0 -> 0b010010 (expected 0b010010)
+OK   24.9 / 59.9 -> 0b010010 (expected 0b010010)
+OK   25.0 / 60.0 -> 0b100100 (expected 0b100100)
+read failed
+read failed
+read failed
+read failed
+
+=== 4. DATA wire put back on GPIO 23 (readings return; humidity crosses the 40 % limit live)
+OK   14.9 / 39.9 -> 0b001001 (expected 0b001001)
+OK   15.0 / 40.0 -> 0b010010 (expected 0b010010)
+OK   24.9 / 59.9 -> 0b010010 (expected 0b010010)
+OK   25.0 / 60.0 -> 0b100100 (expected 0b100100)
+Temperature 27 C, humidity 40.3 %, mask 0b010100
+Temperature 27 C, humidity 40.1 %, mask 0b010100
+Temperature 27 C, humidity 39.9 %, mask 0b001100
+Temperature 27 C, humidity 39.7 %, mask 0b001100
