@@ -1,58 +1,57 @@
 {
   "version": 1,
-  "author": "weather-station",
+  "author": "Othman BENLARBI",
   "editor": "wokwi",
   "parts": [
     { "id": "esp", "type": "wokwi-esp32-devkit-v1", "left": 0, "top": 0 },
 
-    { "id": "ledTempBlue", "type": "wokwi-led", "left": 200, "top": -60, "attrs": { "color": "blue", "label": "T blue" } },
+    { "id": "ledTempBlue",  "type": "wokwi-led", "left": 200, "top": -60, "attrs": { "color": "blue",  "label": "T blue" } },
     { "id": "ledTempGreen", "type": "wokwi-led", "left": 250, "top": -60, "attrs": { "color": "green", "label": "T green" } },
-    { "id": "ledTempRed", "type": "wokwi-led", "left": 300, "top": -60, "attrs": { "color": "red", "label": "T red" } },
-    { "id": "ledHumBlue", "type": "wokwi-led", "left": 370, "top": -60, "attrs": { "color": "blue", "label": "H blue" } },
-    { "id": "ledHumGreen", "type": "wokwi-led", "left": 420, "top": -60, "attrs": { "color": "green", "label": "H green" } },
-    { "id": "ledHumRed", "type": "wokwi-led", "left": 470, "top": -60, "attrs": { "color": "red", "label": "H red" } },
+    { "id": "ledTempRed",   "type": "wokwi-led", "left": 300, "top": -60, "attrs": { "color": "red",   "label": "T red" } },
+    { "id": "ledHumBlue",   "type": "wokwi-led", "left": 370, "top": -60, "attrs": { "color": "blue",  "label": "H blue" } },
+    { "id": "ledHumGreen",  "type": "wokwi-led", "left": 420, "top": -60, "attrs": { "color": "green", "label": "H green" } },
+    { "id": "ledHumRed",    "type": "wokwi-led", "left": 470, "top": -60, "attrs": { "color": "red",   "label": "H red" } },
 
-    { "id": "rTempBlue", "type": "wokwi-resistor", "left": 190, "top": 40, "rotate": 90, "attrs": { "value": "220" } },
-    { "id": "rTempGreen", "type": "wokwi-resistor", "left": 240, "top": 40, "rotate": 90, "attrs": { "value": "220" } },
-    { "id": "rTempRed", "type": "wokwi-resistor", "left": 290, "top": 40, "rotate": 90, "attrs": { "value": "220" } },
-    { "id": "rHumBlue", "type": "wokwi-resistor", "left": 360, "top": 40, "rotate": 90, "attrs": { "value": "220" } },
-    { "id": "rHumGreen", "type": "wokwi-resistor", "left": 410, "top": 40, "rotate": 90, "attrs": { "value": "220" } },
-    { "id": "rHumRed", "type": "wokwi-resistor", "left": 460, "top": 40, "rotate": 90, "attrs": { "value": "220" } },
+    { "id": "rTempBlue",  "type": "wokwi-resistor", "left": 195.6, "top": 40, "rotate": 270, "attrs": { "value": "220" } },
+    { "id": "rTempGreen", "type": "wokwi-resistor", "left": 245.6, "top": 40, "rotate": 270, "attrs": { "value": "220" } },
+    { "id": "rTempRed",   "type": "wokwi-resistor", "left": 295.6, "top": 40, "rotate": 270, "attrs": { "value": "220" } },
+    { "id": "rHumBlue",   "type": "wokwi-resistor", "left": 365.6, "top": 40, "rotate": 270, "attrs": { "value": "220" } },
+    { "id": "rHumGreen",  "type": "wokwi-resistor", "left": 415.6, "top": 40, "rotate": 270, "attrs": { "value": "220" } },
+    { "id": "rHumRed",    "type": "wokwi-resistor", "left": 465.6, "top": 40, "rotate": 270, "attrs": { "value": "220" } },
 
     { "id": "button", "type": "wokwi-pushbutton", "left": 560, "top": 60, "attrs": { "color": "red", "label": "Reset / config" } },
-
     { "id": "dht", "type": "wokwi-dht22", "left": 680, "top": -40, "attrs": { "temperature": "22", "humidity": "45" } }
   ],
   "connections": [
     [ "esp:TX0", "$serialMonitor:RX", "", [] ],
     [ "esp:RX0", "$serialMonitor:TX", "", [] ],
 
-    [ "esp:RX2", "ledTempBlue:A", "blue", [] ],
-    [ "esp:TX2", "ledTempGreen:A", "green", [] ],
-    [ "esp:D18", "ledTempRed:A", "red", [] ],
-    [ "esp:D19", "ledHumBlue:A", "blue", [] ],
-    [ "esp:D21", "ledHumGreen:A", "green", [] ],
-    [ "esp:D22", "ledHumRed:A", "red", [] ],
+    [ "esp:RX2", "rTempBlue:1",  "blue",      [ "h26.7", "v-20.8", "h97",  "v-14.95" ] ],
+    [ "esp:TX2", "rTempGreen:1", "green",     [ "h34.7", "v-3",    "h139", "v-22.95" ] ],
+    [ "esp:D18", "rTempRed:1",   "purple",    [ "h42.7", "v24.3",  "h181", "v-30.95" ] ],
+    [ "esp:D19", "rHumBlue:1",   "cyan",      [ "h50.7", "v41.8",  "h243", "v-38.95" ] ],
+    [ "esp:D21", "rHumGreen:1",  "limegreen", [ "h58.7", "v59.1",  "h285", "v-46.95" ] ],
+    [ "esp:D22", "rHumRed:1",    "magenta",   [ "h66.7", "v96",    "h327", "v-54.95" ] ],
 
-    [ "ledTempBlue:C", "rTempBlue:1", "black", [] ],
-    [ "ledTempGreen:C", "rTempGreen:1", "black", [] ],
-    [ "ledTempRed:C", "rTempRed:1", "black", [] ],
-    [ "ledHumBlue:C", "rHumBlue:1", "black", [] ],
-    [ "ledHumGreen:C", "rHumGreen:1", "black", [] ],
-    [ "ledHumRed:C", "rHumRed:1", "black", [] ],
+    [ "rTempBlue:2",  "ledTempBlue:A",  "blue",      [ "v-8", "h23", "v-26.25", "h-23" ] ],
+    [ "rTempGreen:2", "ledTempGreen:A", "green",     [ "v-8", "h23", "v-26.25", "h-23" ] ],
+    [ "rTempRed:2",   "ledTempRed:A",   "purple",    [ "v-8", "h23", "v-26.25", "h-23" ] ],
+    [ "rHumBlue:2",   "ledHumBlue:A",   "cyan",      [ "v-8", "h23", "v-26.25", "h-23" ] ],
+    [ "rHumGreen:2",  "ledHumGreen:A",  "limegreen", [ "v-8", "h23", "v-26.25", "h-23" ] ],
+    [ "rHumRed:2",    "ledHumRed:A",    "magenta",   [ "v-8", "h23", "v-26.25", "h-23" ] ],
 
-    [ "rTempBlue:2", "esp:GND.1", "black", [] ],
-    [ "rTempGreen:2", "esp:GND.1", "black", [] ],
-    [ "rTempRed:2", "esp:GND.1", "black", [] ],
-    [ "rHumBlue:2", "esp:GND.1", "black", [] ],
-    [ "rHumGreen:2", "esp:GND.1", "black", [] ],
-    [ "rHumRed:2", "esp:GND.1", "black", [] ],
+    [ "ledTempBlue:C",  "esp:GND.1", "black", [ "h-12", "v-62", "h446.8", "v265", "h-535.8", "v-36", "h-12.7" ] ],
+    [ "ledTempGreen:C", "esp:GND.1", "black", [ "h-12", "v-62", "h396.8", "v265", "h-535.8", "v-36", "h-12.7" ] ],
+    [ "ledTempRed:C",   "esp:GND.1", "black", [ "h-12", "v-62", "h346.8", "v265", "h-535.8", "v-36", "h-12.7" ] ],
+    [ "ledHumBlue:C",   "esp:GND.1", "black", [ "h-12", "v-62", "h276.8", "v265", "h-535.8", "v-36", "h-12.7" ] ],
+    [ "ledHumGreen:C",  "esp:GND.1", "black", [ "h-12", "v-62", "h226.8", "v265", "h-535.8", "v-36", "h-12.7" ] ],
+    [ "ledHumRed:C",    "esp:GND.1", "black", [ "h-12", "v-62", "h176.8", "v265", "h-535.8", "v-36", "h-12.7" ] ],
 
-    [ "esp:D4", "button:1.l", "orange", [] ],
-    [ "button:2.l", "esp:GND.1", "black", [] ],
+    [ "esp:D4", "button:1.l", "orange", [ "h18.7", "v50", "h420", "v-97", "h20" ] ],
+    [ "button:2.l", "esp:GND.1", "black", [ "h-10", "v93", "h-436", "v-36", "h-12.7" ] ],
 
-    [ "dht:VCC", "esp:3V3", "red", [] ],
-    [ "dht:SDA", "esp:D23", "white", [] ],
-    [ "dht:GND", "esp:GND.1", "black", [] ]
+    [ "esp:3V3", "dht:VCC", "red",   [ "h6.7", "v41.5", "h587", "v-125.1" ] ],
+    [ "esp:D23", "dht:SDA", "white", [ "h88.7", "v-124", "h580", "v200", "h-65.5", "v-25.1" ] ],
+    [ "dht:GND", "esp:GND.1", "black", [ "v10", "h26", "v-164.9", "h-100", "v265", "h-535.8", "v-36", "h-12.7" ] ]
   ]
 }
