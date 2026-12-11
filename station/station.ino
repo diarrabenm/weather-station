@@ -3,17 +3,23 @@
 #include "leds.h"
 #include "button.h"
 #include "portal.h"
+#include "clock.h"
+#include "mqtt_link.h"
 
 static const unsigned long WIFI_TIMEOUT_MS = 20000;
-static const uint16_t HUB_TIMEOUT_MS = 3000;
-static const uint8_t HUB_MAX_ATTEMPTS = 3;
+static const unsigned long BROKER_TIMEOUT_MS = 20000;
 
-enum class StationState { Portal, Connecting, Connected };
+enum class StationState { Portal, Connecting, Online };
 
 static StationState state;
 static StationConfig config;
 static unsigned long connectStart = 0;
-static uint8_t hubAttempts = 0;
+static bool wifiJoined = false;
+static unsigned long wifiJoinedAt = 0;
+// Once the broker has answered, the settings are known to be right: later losses
+// are waited out, as the protocol asks, instead of sending the owner back to the form.
+static bool brokerEverReached = false;
+static bool timeAnnounced = false;
 
 static void openPortalAfterFailure(const String& problem) {
   Serial.println(problem);
@@ -24,17 +30,13 @@ static void openPortalAfterFailure(const String& problem) {
 static void startConnecting() {
   state = StationState::Connecting;
   connectStart = millis();
-  hubAttempts = 0;
-  Serial.printf("Joining Wi-Fi %s\n", config.wifiSsid.c_str());
+  wifiJoined = false;
 }
 
-// Until the protocol is written, "reaching the hub" means opening a TCP
-// connection to its address and port. The MQTT connection will replace this.
-static bool hubReachable() {
-  WiFiClient client;
-  bool ok = client.connect(config.hubHost.c_str(), config.hubPort, HUB_TIMEOUT_MS);
-  client.stop();
-  return ok;
+static void resetStation() {
+  mqttLinkAnnounceOffline();
+  eraseEverything();
+  ESP.restart();
 }
 
 // WiFi.status() cannot be trusted to tell a wrong name from a wrong password:
@@ -51,7 +53,8 @@ static bool networkVisible(const String& ssid) {
 
 static void updateConnecting() {
   if (WiFi.status() != WL_CONNECTED) {
-    if (millis() - connectStart >= WIFI_TIMEOUT_MS) {
+    wifiJoined = false;
+    if (!brokerEverReached && millis() - connectStart >= WIFI_TIMEOUT_MS) {
       if (!networkVisible(config.wifiSsid)) {
         openPortalAfterFailure("Le Wi-Fi « " + config.wifiSsid + " » est introuvable. Vérifie son nom "
                                "(majuscules comprises) : la station ne voit que les réseaux 2,4 GHz.");
@@ -63,21 +66,38 @@ static void updateConnecting() {
     return;
   }
 
-  if (hubReachable()) {
-    Serial.printf("Wi-Fi joined (IP %s), hub %s:%u reachable\n",
-                  WiFi.localIP().toString().c_str(), config.hubHost.c_str(), config.hubPort);
-    state = StationState::Connected;
-  } else if (++hubAttempts >= HUB_MAX_ATTEMPTS) {
-    openPortalAfterFailure("Le Wi-Fi marche, mais le hub " + config.hubHost + ":" +
-                           String(config.hubPort) + " ne répond pas. Vérifie l'adresse et le port.");
+  if (!wifiJoined) {
+    wifiJoined = true;
+    wifiJoinedAt = millis();
+    Serial.printf("Wi-Fi joined, IP %s\n", WiFi.localIP().toString().c_str());
+    startClock(config.hubHost);
   }
+
+  mqttLinkLoop();
+  if (mqttLinkConnected()) {
+    brokerEverReached = true;
+    state = StationState::Online;
+  } else if (!brokerEverReached && millis() - wifiJoinedAt >= BROKER_TIMEOUT_MS) {
+    openPortalAfterFailure("Le Wi-Fi marche, mais le hub " + config.hubHost + ":" + String(config.hubPort) +
+                           " ne répond pas. Vérifie l'adresse et le port.");
+  }
+}
+
+static LedPattern onlinePattern() {
+  switch (mqttLinkAdmission()) {
+    case AdmissionStatus::Pending: return LedPattern::Waiting;
+    case AdmissionStatus::Accepted: return LedPattern::Accepted;
+    case AdmissionStatus::Refused:
+    case AdmissionStatus::Suspended: return LedPattern::Blocked;
+  }
+  return LedPattern::Waiting;
 }
 
 static LedPattern patternFor(StationState s) {
   switch (s) {
     case StationState::Portal: return LedPattern::Portal;
     case StationState::Connecting: return LedPattern::Connecting;
-    case StationState::Connected: return LedPattern::Connected;
+    case StationState::Online: return onlinePattern();
   }
   return LedPattern::Portal;
 }
@@ -88,8 +108,10 @@ void setup() {
   setupButton();
 
   if (loadConfig(config)) {
+    startMqttLink(config);
     WiFi.mode(WIFI_STA);
     WiFi.begin(config.wifiSsid.c_str(), config.wifiPassword.c_str());
+    Serial.printf("Joining Wi-Fi %s\n", config.wifiSsid.c_str());
     startConnecting();
   } else {
     state = StationState::Portal;
@@ -101,8 +123,7 @@ void loop() {
   switch (readButton()) {
     case ButtonEvent::LongPress:
       Serial.println("Long press: erasing everything");
-      eraseEverything();
-      ESP.restart();
+      resetStation();
       break;
     case ButtonEvent::ShortPress:
       Serial.println("Short press");
@@ -111,8 +132,25 @@ void loop() {
       break;
   }
 
+  switch (mqttLinkTakeCommand()) {
+    case HubCommand::Identify:
+      startIdentify();
+      break;
+    case HubCommand::Reset:
+      Serial.println("Reset ordered by the hub: erasing everything");
+      resetStation();
+      break;
+    case HubCommand::None:
+      break;
+  }
+
   setLedPattern(isResetWarning() ? LedPattern::ResetWarning : patternFor(state));
   updateLeds();
+
+  if (!timeAnnounced && clockIsSet()) {
+    timeAnnounced = true;
+    Serial.printf("Time from NTP: %s\n", timestamp().c_str());
+  }
 
   switch (state) {
     case StationState::Portal:
@@ -121,9 +159,12 @@ void loop() {
     case StationState::Connecting:
       updateConnecting();
       break;
-    case StationState::Connected:
-      // The ESP32 rejoins a lost Wi-Fi by itself; we only show it on the LEDs.
-      if (WiFi.status() != WL_CONNECTED) startConnecting();
+    case StationState::Online:
+      mqttLinkLoop();
+      if (!mqttLinkConnected()) {
+        Serial.println("Lost the hub, retrying every 5 s");
+        startConnecting();
+      }
       break;
   }
 }

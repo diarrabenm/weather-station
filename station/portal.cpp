@@ -68,8 +68,8 @@ static void sendForm(const StationConfig& values, const String& portText, const 
   html += "</label>";
   html += field("Adresse du hub", "host", values.hubHost, "autocapitalize=\"none\" inputmode=\"url\"");
   html += field("Port du hub", "port", portText, "inputmode=\"numeric\"");
-  html += field("Nom de la station", "name", values.name, "maxlength=\"40\"");
-  html += field("Lieu", "location", values.location, "maxlength=\"40\"");
+  html += field("Nom de la station", "name", values.name, "maxlength=\"32\"");
+  html += field("Lieu", "location", values.location, "maxlength=\"32\"");
   html += "<button>Enregistrer et redémarrer</button></form></body></html>";
   server.send(200, "text/html; charset=utf-8", html);
 }
@@ -79,7 +79,7 @@ static void handleRoot() {
   if (hasPrevious) {
     sendForm(previousConfig, String(previousConfig.hubPort), htmlEscape(startupProblem));
   } else {
-    StationConfig blank{"", "", "", 0, "", ""};
+    StationConfig blank{"", "", "", 0, "", "", 0};
     sendForm(blank, "1883", "");
   }
 }
@@ -104,6 +104,8 @@ static void handleSave() {
     if (!isDigit(c)) portIsNumber = false;
   }
   submitted.hubPort = (portIsNumber && port >= 1 && port <= 65535) ? port : 0;
+  // The interval is the hub's to set: the form only keeps the current one.
+  submitted.intervalSeconds = hasPrevious ? previousConfig.intervalSeconds : 60;
 
   if (submitted.wifiPassword.length() == 0 && hasPrevious) {
     submitted.wifiPassword = previousConfig.wifiPassword;
@@ -114,8 +116,8 @@ static void handleSave() {
   if (submitted.wifiPassword.length() < 8) problems += "Le mot de passe du Wi-Fi doit faire au moins 8 caractères.<br>";
   if (submitted.hubHost.length() == 0) problems += "L'adresse du hub est vide : recopie celle écrite au tableau.<br>";
   if (submitted.hubPort == 0) problems += "Le port doit être un nombre entre 1 et 65535, par exemple 1883.<br>";
-  if (submitted.name.length() == 0) problems += "Le nom de la station est vide.<br>";
-  if (submitted.location.length() == 0) problems += "Le lieu est vide.<br>";
+  if (!isValidText(submitted.name)) problems += "Le nom de la station doit faire de 1 à 32 caractères (une lettre accentuée compte pour 2).<br>";
+  if (!isValidText(submitted.location)) problems += "Le lieu doit faire de 1 à 32 caractères (une lettre accentuée compte pour 2).<br>";
 
   if (problems.length() > 0) {
     Serial.println("Form rejected");
@@ -142,12 +144,8 @@ void startPortal(const StationConfig* previous, const String& problem) {
   if (hasPrevious) previousConfig = *previous;
   startupProblem = problem;
 
-  // The last three bytes of the factory MAC tell stations apart in the Wi-Fi list.
-  uint64_t mac = ESP.getEfuseMac();
-  char suffix[7];
-  snprintf(suffix, sizeof(suffix), "%02X%02X%02X",
-           (uint8_t)(mac >> 24), (uint8_t)(mac >> 32), (uint8_t)(mac >> 40));
-  apName = String("Station-") + suffix;
+  // Named as the protocol requires, so the owner finds the station in the Wi-Fi list.
+  apName = "station-" + stationId().substring(6);
 
   WiFi.disconnect(true);
   WiFi.mode(WIFI_AP);
